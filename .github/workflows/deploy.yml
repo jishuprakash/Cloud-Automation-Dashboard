@@ -1,0 +1,84 @@
+name: Deploy to AWS EC2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Check deployment configuration
+        id: config
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -z "$EC2_HOST" ] || [ -z "$EC2_SSH_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::Add repository secrets EC2_HOST, EC2_USER, EC2_SSH_KEY, and DEPLOY_PATH to enable AWS deployment."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip deploy (secrets not configured)
+        if: steps.config.outputs.configured != 'true'
+        run: |
+          echo "Deployment skipped — EC2 secrets are not configured yet."
+          echo "Your code and CI are fine. Configure secrets when your EC2 server is ready."
+          echo "See docs/DEPLOYMENT.md for setup instructions."
+
+      - name: Checkout repository
+        if: steps.config.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Sync application to EC2
+        if: steps.config.outputs.configured == 'true'
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          DEPLOY_PATH="${DEPLOY_PATH:-/opt/cloud-automation}"
+          EC2_USER="${EC2_USER:-ubuntu}"
+          rsync -avz --delete \
+            --exclude '.git' \
+            --exclude 'node_modules' \
+            --exclude 'backend/venv' \
+            --exclude 'frontend/dist' \
+            --exclude '.env' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            ./ "${EC2_USER}@${EC2_HOST}:${DEPLOY_PATH}/"
+
+      - name: Deploy on EC2
+        if: steps.config.outputs.configured == 'true'
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          DEPLOY_PATH="${DEPLOY_PATH:-/opt/cloud-automation}"
+          EC2_USER="${EC2_USER:-ubuntu}"
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
+            "${EC2_USER}@${EC2_HOST}" \
+            "cd ${DEPLOY_PATH} && chmod +x scripts/*.sh && bash scripts/deploy-aws.sh"
+
+      - name: Verify deployment health
+        if: steps.config.outputs.configured == 'true'
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          sleep 10
+          curl -sf "http://${EC2_HOST}/health" | jq .
+          curl -sf "http://${EC2_HOST}/ready" | jq .

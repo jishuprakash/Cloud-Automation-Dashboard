@@ -1,0 +1,1 @@
+Production-ready Cloud Automation Platform: Flask REST API, React dashboard, Docker, Nginx, GitHub Actions CI/CD, and automated AWS EC2 deployment with health checks, structured logging, and Prometheus metrics.

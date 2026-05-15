@@ -1,0 +1,11 @@
+flask==3.0.3
+flask-cors==4.0.1
+flask-sqlalchemy==3.1.1
+gunicorn==22.0.0
+python-dotenv==1.0.1
+redis==5.0.8
+psycopg2-binary==2.9.9
+structlog==24.4.0
+prometheus-client==0.20.0
+requests==2.32.3
+marshmallow==3.22.0

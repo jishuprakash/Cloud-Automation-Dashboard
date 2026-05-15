@@ -1,0 +1,7 @@
+Cloud Automation Platform — Full-Stack DevOps Project
+
+Designed and deployed a production-grade cloud automation platform demonstrating end-to-end DevOps and platform engineering practices. Built a modular Flask REST API with structured JSON logging, Prometheus metrics, health/readiness probes, and API-key secured automation endpoints for infrastructure provisioning and deployment orchestration. Developed a React dashboard for real-time visibility into deployments and AWS-style infrastructure resources.
+
+Containerized the full stack with Docker and Docker Compose, fronted by Nginx reverse proxy for scalable request routing. Implemented GitHub Actions CI/CD pipelines for automated testing, Docker image builds, and zero-downtime deployment to AWS EC2 via SSH/rsync. Authored Bash automation scripts for EC2 provisioning, health validation, and repeatable deployments on Linux.
+
+Technologies: AWS (EC2), Docker, Docker Compose, Nginx, Flask, React, GitHub Actions, CI/CD, Linux, Bash, SQLite/PostgreSQL, Redis, Prometheus, structured logging, environment-based configuration, and infrastructure automation patterns suitable for scalable cloud systems.
